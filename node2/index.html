@@ -363,6 +363,14 @@ body[data-open="title"] .dk-hint, body[data-open="room"] .dk-hint { display:none
 .wa-pl button:hover { color:#c8ffcf; } .wa-pl button.on { background:#0b2a8a; color:#fff; }
 @media (prefers-reduced-motion: reduce) { .wa-title span { animation:none; padding-left:0; } }
 #optitle .ol-node::before { content:'\200b'; }   /* playtest 10: an invisible letter holds the baseline before N lands, so the cursor doesn't drop when it does */
+#optitle .ol-cur { animation:ot-solid 1.7s step-end; }   /* playtest 10: solid while it types (a blinking cursor read as a glitch); blinks after */
+@keyframes ot-solid { from, to { opacity:1; } }
+#optitle.big.out { background:transparent; pointer-events:none; transition:background .35s ease; }   /* playtest 10 (Anu): a key lifts the overlay and the credit at once, then NODE backspaces out */
+#optitle.big.out::before, #optitle.out .ol-press, #optitle.out .ol-credit { display:none; }
+#optitle.out .ol-node span { opacity:1; font-size:1em; animation:ot-del 1ms linear calc(.3s + (3 - var(--i)) * .15s) forwards; }
+#optitle.out .ol-cur { animation:ot-solid 1.3s step-end; }
+@keyframes ot-del { to { opacity:0; font-size:0; } }
+@media (prefers-reduced-motion: reduce) { #optitle.out .ol-node span { animation:none; font-size:0; } }
 
 /* Charon's portal at work (modules 7–10; spec docs/node-2-spec-step3.md). Light, square, dense, mechanical: 2px corners,
    thin rules instead of shadows, nothing moves. IBM Plex Sans for words and figures (.num, .code tabular). */
@@ -2170,7 +2178,7 @@ function openLayerHTML() { const o = opening(); if (!o) return ''; const B = BOO
   if (o.stage === 'boot') return `<div class="ol-xp ol-welcome"><div class="xp-bar"></div><div class="xp-mid"><b>${esc(B.login.prompt)}</b></div><div class="xp-bar"></div></div>`;   // after signing in: XP's big italic welcome on the sign-in's blue, no progress bar
   return ''; }
 function signIn() { const o = opening(); if (!o || o.stage !== 'login' || o.signing) return; o.signing = true;
-  let d = 0; const step = () => { o.dots = ++d; dirty(); if (d < 8) setTimeout(step, OPEN.dotsMs / 8); else setTimeout(() => { openGo('boot'); setTimeout(() => { if (opening() && opening().stage === 'boot') { openGo('desk'); setPlace('desk'); } }, OPEN.bootMs); }, 250); };
+  let d = 0; const step = () => { o.dots = ++d; dirty(); if (d < 8) setTimeout(step, OPEN.dotsMs / 8); else setTimeout(() => { openGo('desk'); setPlace('desk'); }, 250); };   // playtest 10 (Anu): no 'Welcome back.' screen; straight to the desktop
   step(); }
 
 /* ── the download (playtest 8 #13, #15): XP's File Download dialog, over the desktop ── */
@@ -2225,8 +2233,8 @@ function openingStart() {
   const card = document.createElement('div'); card.id = 'optitle'; document.body.appendChild(card);   // the title, out in the room
   card.addEventListener('click', () => { const o = opening(); if (o && o.stage === 'title') openGo('room'); });
   DRAW.push(() => { const o = opening(), st = o && o.stage, show = ['title', 'room', 'post', 'load', 'login', 'boot'].includes(st); layer.hidden = !show; if (show) morph(layer, openLayerHTML());
-    document.body.dataset.open = st || ''; card.hidden = !['title', 'room'].includes(st) || !deskOut(); card.className = st === 'title' ? 'big' : '';   // playtest 9 #2, #3: NODE types itself in, big and heavy; the room fades up behind it (CSS only, so redraws don't restart it)
-    const h = st === 'title' ? `<p class="ol-node charon-code" aria-label="NODE">${[...'NODE'].map((c, i) => `<span style="--i:${i}" aria-hidden="true">${c}</span>`).join('')}<i class="ol-cur" aria-hidden="true"></i></p><p class="ol-press">${Op('press')}</p><p class="ol-credit">${Op('credits')}</p>` : `<p class="ol-press">${Op('switchOn')}</p>`;   // R59: the open fonts, credited where the game starts
+    document.body.dataset.open = st || ''; card.hidden = !['title', 'room'].includes(st) || !deskOut(); const out = st === 'room' && o.t < 1.3; card.className = st === 'title' ? 'big' : out ? 'big out' : '';   // playtest 10 (Anu): a key lifts the overlay at once and NODE backspaces itself out   // playtest 9 #2, #3: NODE types itself in, big and heavy; the room fades up behind it (CSS only, so redraws don't restart it)
+    const h = st === 'title' || out ? `<p class="ol-node charon-code" aria-label="NODE">${[...'NODE'].map((c, i) => `<span style="--i:${i}" aria-hidden="true">${c}</span>`).join('')}<i class="ol-cur" aria-hidden="true"></i></p><p class="ol-press">${Op('press')}</p><p class="ol-credit">${Op('credits')}</p>` : `<p class="ol-press">${Op('switchOn')}</p>`;   // R59: the open fonts, credited where the game starts
     if (card._h !== h) { card._h = h; card.innerHTML = h; } });
   const dl = document.createElement('div'); dl.id = 'dldlg'; $('#wins').appendChild(dl);
   const dlTop = () => { dl.style.zIndex = (S.screen.z || 0) + 1; };   // playtest 9 #17: it stacks like a window: on top when shown or pressed, behind whatever is pressed after
@@ -4429,7 +4437,7 @@ function powerOn(first) { SW.slept = false; sfx('btn'); setTimeout(() => sfx('cr
   if (first) { setTimeout(drive, 600); setTimeout(() => sfx('post'), 1100); setTimeout(drive, 1500); } }
 function stageTick() { const o = opening(), st = o && o.stage;
   if (st !== SW.stage) { const was = SW.stage; SW.stage = st;
-    if (st === 'post' && was) powerOn(true); if (st === 'login') sfx('signin'); if (st === 'boot') { drive(); setTimeout(drive, 500); } if (st === 'desk' && was === 'boot') sfx('desktop'); }
+    if (st === 'post' && was) powerOn(true); if (st === 'login') sfx('signin'); if (st === 'boot') { drive(); setTimeout(drive, 500); } if (st === 'desk' && (was === 'boot' || was === 'login')) { if (was === 'login') drive(); sfx('desktop'); } }   // playtest 10: no welcome screen now; the drive and the chime as the desktop comes
   const keys = (n, was) => { for (let i = 0; i < Math.min(12, n - was); i++) setTimeout(() => sfx('key'), i * R(45, 70)); };   // a key for each character, even when several land in one frame
   if (o) { keys(o.dots || 0, SW.dots); keys(o.typed || 0, SW.typed); }   // his password; the designation typing itself in
   SW.dots = (o && o.dots) || 0; SW.typed = (o && o.typed) || 0; }
@@ -5646,7 +5654,7 @@ const cy = (r, h, c, x, m) => { const k = cyl(r, r, h, c, x, 0, 0, { parent: cig
 cy(.0036, .02, 0xc98a4b, -.01); cy(.0036, .045, 0xf4f1ea, .0225); cy(.0037, .006, 0x7d7a76, .048);
 const emberM = new THREE.MeshBasicMaterial({ color: 0xff6a20 }); cy(.0034, .003, 0, .0525, emberM);
 const emberP = new THREE.Vector3(.054, 0, 0); cig.updateMatrixWorld(true); emberP.applyMatrix4(cig.matrixWorld);
-const emberL = new THREE.PointLight(0xff7a30, .06, .25, 2); emberL.position.copy(emberP); scene.add(emberL); emberL.shadow.mapSize.set(256, 256); emberL.shadow.radius = SOFT; emberL.shadow.camera.near = .005;
+const emberL = new THREE.PointLight(0xff7a30, .03, .09, 2); emberL.position.copy(emberP); scene.add(emberL);   // no shadow: a shadow map this close to the dish drew a square on it (playtest 10)
 const puffC = document.createElement('canvas'); puffC.width = puffC.height = 64; { const g = puffC.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
 const puffT = new THREE.CanvasTexture(puffC), PUFFS = 16, smokeM = [];
@@ -5742,10 +5750,10 @@ function setTime(s) { const h = s.hour, dl = THREE.MathUtils.smoothstep(h, 4.4, 
   hemi.color.set(0xdfe8f0).lerp(new THREE.Color(0x9ccfae), g); hemi.groundColor.set(0xb9b0a2).lerp(new THREE.Color(0x5d7360), g); sun.color.lerp(G, .5 * g); glow.color.set(0x9fe8d8).lerp(G, g);
   hemi.intensity = (.15 + .36 * dl) * (1 - .25 * g); glow.intensity = s.dark ? 0 : .12 * (1 - dl);   // more of the light is the soft fill, less the direct
   const on = (s.act || 1) > 1; sign.material.color.set(on ? 0xe890b0 : 0x3a3a40).multiplyScalar(on && dl < .5 ? 1 : .35); rim.intensity = on ? 1.3 * (1 - dl) : 0;   // the monitor gives off very little light (Anu, 2026-12-04: keep the room's look from before it's switched on)
-  smokeM.forEach(m => m.color.set(s.lamp ? 0x8f8a84 : 0x3e4148).lerp(new THREE.Color(0xc8c4be), dl)); emberL.intensity = .06 * (1 - dl);   // smoke only shows where there's light
+  smokeM.forEach(m => m.color.set(s.lamp ? 0x8f8a84 : 0x3e4148).lerp(new THREE.Color(0xc8c4be), dl)); emberL.intensity = .03 * (1 - dl);   // smoke only shows where there's light
   lampL.intensity = s.lamp ? 1.35 : 0; bulb.material.color.set(s.lamp ? 0xffd9a0 : 0x8a8070);
   scene.background = new THREE.Color(0x020306).lerp(new THREE.Color(0x2a2c2e), dl).lerp(new THREE.Color(0x06140c), .6 * g);
-  [sun, glow, rim, lampL, emberL].forEach(l => { l.castShadow = l.intensity > 0; }); }   // a light that's off renders no shadow map
+  [sun, glow, rim, lampL].forEach(l => { l.castShadow = l.intensity > 0; }); }   // a light that's off renders no shadow map
 
 /* ───────── the camera (R79; Anu, 2026-12-04): sitting in, square on and close, the CRT's glass where the Shell puts the
    screen; leaning back, up and to the left (where the bowl, the phone, the plant and the loop station are), tilted down. Between the two the camera
