@@ -371,6 +371,7 @@ body[data-open="title"] .dk-hint, body[data-open="room"] .dk-hint { display:none
 #optitle.out .ol-cur { animation:ot-solid 1.3s step-end; }
 @keyframes ot-del { to { opacity:0; font-size:0; } }
 @media (prefers-reduced-motion: reduce) { #optitle.out .ol-node span { animation:none; font-size:0; } }
+#optitle:not(.big) .ol-press { display:inline-block; margin:0; padding:9px 18px; border-radius:20px; background:rgba(8,10,14,.72); color:#efe9dd; font-size:16px; animation:ot-fade .5s ease .2s both; }   /* playtest 10: "Click the monitor" was missed: at once, larger, on a pill (the title's 4.6 s wait was for the title only) */
 
 /* Charon's portal at work (modules 7–10; spec docs/node-2-spec-step3.md). Light, square, dense, mechanical: 2px corners,
    thin rules instead of shadows, nothing moves. IBM Plex Sans for words and figures (.num, .code tabular). */
@@ -2117,7 +2118,7 @@ const Op = (k, v) => T('opening.' + k, v), Opp = (k, v) => Tp('opening.' + k, v)
    monitor switches it on: the startup text, then the sign-in (XP-era) → the desktop after the crash (one headline, one short text from Dev) → Alekos's offer →
    one click installs → registration (the designation) → training (module 12) → the first morning.
    Nothing here starts the work clock; not accepting never ends the evening. */
-const OPEN = { postLine: .22, postHold: .9, cash: 46.2, newsAt: .8, devAt: 4, offerAt: 14, barSecs: 4.5, typeMs: 90, bootMs: 2200, loadMs: 3.4, dotsMs: 450, dlSecs: 7, dlMB: 14.6, lent: 1200 };   // BUILD DRAFT timings
+const OPEN = { outSecs: 1.3, postLine: .22, postHold: .9, cash: 46.2, newsAt: .8, devAt: 4, offerAt: 14, barSecs: 4.5, typeMs: 90, bootMs: 2200, loadMs: 3.4, dotsMs: 450, dlSecs: 7, dlMB: 14.6, lent: 1200 };   // BUILD DRAFT timings
 /* copy pack 5: Dev's cold open gets two replies (a handler at load, so a saved game can still answer) */
 const DEV_COLD = () => (D.friends.newReplies || {})['dev.coldOpen'];
 CHAT_THEN.devCold = (i, who) => { const r = (DEV_COLD() || [])[i]; if (r) say(who, r.answer); };
@@ -2148,7 +2149,7 @@ function openDone(d = {}) {   // the credit line and Alekos's terms; the portal 
   sayAsk('dev', D.friends.dev.trainedNight);   // playtest 9 #21: Dev's goodnight, a cue to switch off (copy pack 11 §F)
   S.run.restOk = true; hideWin('portal', 'min'); deskView('screen'); dirty(); }   // playtest 9 #20: he stays at the screen (Alekos texts right after; the practice's end restores the room as it was), the portal waits on the taskbar
 
-function openTick(dt) { const o = opening(); if (!o || S.run.paused) return; o.t += dt;
+function openTick(dt) { const o = opening(); if (!o || S.run.paused) return; o.t += dt; if (o.stage === 'room' && o.t >= OPEN.outSecs && o.t - dt < OPEN.outSecs) dirty();   // the backspace is over: the prompt
   if (o.stage === 'desk' || o.stage === 'link') {
     if (!o.news && o.t >= OPEN.newsAt) { o.news = true; headline(W().coldOpen.headline); }
     if (!o.dev && o.t >= OPEN.devAt) { o.dev = true; say('dev', D.friends.dev.coldOpen); const R = DEV_COLD(); if (R) ask('dev', R.map(r => ({ say: r.say })), 'devCold'); }
@@ -2233,7 +2234,7 @@ function openingStart() {
   const card = document.createElement('div'); card.id = 'optitle'; document.body.appendChild(card);   // the title, out in the room
   card.addEventListener('click', () => { const o = opening(); if (o && o.stage === 'title') openGo('room'); });
   DRAW.push(() => { const o = opening(), st = o && o.stage, show = ['title', 'room', 'post', 'load', 'login', 'boot'].includes(st); layer.hidden = !show; if (show) morph(layer, openLayerHTML());
-    document.body.dataset.open = st || ''; card.hidden = !['title', 'room'].includes(st) || !deskOut(); const out = st === 'room' && o.t < 1.3; card.className = st === 'title' ? 'big' : out ? 'big out' : '';   // playtest 10 (Anu): a key lifts the overlay at once and NODE backspaces itself out   // playtest 9 #2, #3: NODE types itself in, big and heavy; the room fades up behind it (CSS only, so redraws don't restart it)
+    document.body.dataset.open = st || ''; card.hidden = !['title', 'room'].includes(st) || !deskOut(); const out = st === 'room' && o.t < OPEN.outSecs; card.className = st === 'title' ? 'big' : out ? 'big out' : '';   // playtest 10 (Anu): a key lifts the overlay at once and NODE backspaces itself out   // playtest 9 #2, #3: NODE types itself in, big and heavy; the room fades up behind it (CSS only, so redraws don't restart it)
     const h = st === 'title' || out ? `<p class="ol-node charon-code" aria-label="NODE">${[...'NODE'].map((c, i) => `<span style="--i:${i}" aria-hidden="true">${c}</span>`).join('')}<i class="ol-cur" aria-hidden="true"></i></p><p class="ol-press">${Op('press')}</p><p class="ol-credit">${Op('credits')}</p>` : `<p class="ol-press">${Op('switchOn')}</p>`;   // R59: the open fonts, credited where the game starts
     if (card._h !== h) { card._h = h; card.innerHTML = h; } });
   const dl = document.createElement('div'); dl.id = 'dldlg'; $('#wins').appendChild(dl);
@@ -3345,7 +3346,7 @@ const birdFinds = () => deskState().finds.map(f => f.k);
 
 /* ── the plant (R73): one free click of water a day. Watered on days 1–3 it flowers on day 3; two dry days and it
    droops and won't flower this run, but it never dies (water perks it up). No reward: it's just there. ── */
-function water() { const w = deskState().plant.watered, d = shownDay(); if (d < 1 || w.includes(d) || !deskOn()) return false; w.push(d); dirty(); return true; }
+function water() { const w = deskState().plant.watered, d = shownDay(); if (d < 0 || w.includes(d) || !deskOn()) return false; w.push(d); dirty(); return true; }   // playtest 10 (Anu): the first evening too
 function plantState() { const w = deskState().plant.watered, d = shownDay(), wet = w.includes(d);
   return { wet, flower: [1, 2, 3].every(x => w.includes(x)), wilt: !wet && d >= 3 && !w.includes(d - 1) && !w.includes(d - 2) }; }
 
@@ -4747,6 +4748,8 @@ check('opening', 'R59: the title credits the open fonts', () => { startOpening()
 
 check('opening', 'After the startup text, XP’s loading screen runs, then the sign-in (playtest 9 #10)', () => { startOpening(); NODE_DESK.act('in'); eq(opening().stage === 'post', 1, 'post');
   openTicks(Dlist('opening.post').length * OPEN.postLine + OPEN.postHold + .1); ok(opening().stage === 'load', 'no loading screen: ' + opening().stage); openTicks(OPEN.loadMs + .1); ok(opening().stage === 'login', 'no sign-in'); });
+check('opening', 'A key at the title: NODE backspaces out, then the switch-on prompt shows by itself (playtest 10)', () => { startOpening(); openGo('room'); DRAW.forEach(f => f());
+  ok($('#optitle').classList.contains('out'), 'no backspace'); openTick(OPEN.outSecs + .1); DRAW.forEach(f => f()); ok(!$('#optitle').classList.contains('out') && $('#optitle .ol-press'), 'stuck on the title'); });
 
 /* Logistics checks (module 8). Dev tool. Dice fixed with rolls() (check-proc.js). */
 function orderAt(lot = {}, extra = {}) { S.run.phase = 'shop'; S.run.dayT = 1; delete S.world.logi;
@@ -5008,7 +5011,7 @@ check('desk', 'Finds bend the odds a little, one for the worse; never money', ()
 check('desk', 'The monitor\u2019s power button: dark at work, lit once the day can end; a press starts the next day', () => { setPlace('desk'); S.run.day = 1; pay('test', 500); clockIn();
   ok(!powerOff() && S.run.day === 1, 'turned off at work'); tickClock(shopLen() + 1); ok(clockOut(), 'could not clock out'); ok(canSleep() && powerOff(), 'not lit after work'); ok(S.run.day === 2 && S.run.phase === 'morning', 'no next day: ' + S.run.day + ' ' + S.run.phase); });
 check('desk', 'The plant: one free watering a day; watered days 1–3 it flowers; two dry days and it droops, never dies', () => { setPlace('desk');
-  const at = d => { S.run.day = d; S.run.phase = 'morning'; }, c = cash(); at(1); ok(water() && !water() && cash() === c, 'watering: twice, or not free');
+  const at = d => { S.run.day = d; S.run.phase = 'morning'; }, c = cash(); at(0); ok(water(), 'no water on the first evening (playtest 10)'); at(1); ok(water() && !water() && cash() === c, 'watering: twice, or not free');
   at(2); water(); at(3); ok(!plantState().flower, 'flowered early'); water(); ok(plantState().flower, 'no flower on day 3');
   at(6); ok(plantState().wilt && plantState().flower, 'not drooping after two dry days, or the flower was lost'); water(); ok(!plantState().wilt, 'water did not perk it up');
   deskState().plant.watered = [1, 3]; at(3); ok(!plantState().flower, 'flowered with a dry day'); });
