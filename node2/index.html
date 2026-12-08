@@ -3971,7 +3971,7 @@ const Mu = (k, v) => T('music.' + k, v);   // this module's copy (data/music.jso
    background score. Feel references (Anu, 2026-12-05): Bonobo (organic downtempo: a plucked-string twang, Rhodes, kalimba, a
    swung brushed beat) and Dan Levy's score for I Lost My Body (small figures repeated until they hypnotise, muffled, moody,
    the city and the rain under them). References only: every melody is ours. Levels and odds are BUILD DRAFT. */
-const SND = { loop: 1.5, loopScreen: .6, masterLP: 6500, fan: .007, roomGap: [70, 170], room: .6, music: .85, bgm: .45, duck: .35, nightOdds: .5, nightDelay: 6, endWindow: 30, ringEvery: 3.2, voice: .12 };
+const SND = { boost: 1.8, loop: 1.5, loopScreen: .6, masterLP: 6500, fan: .007, roomGap: [70, 170], room: .6, music: .85, bgm: .45, duck: .35, nightOdds: .5, nightDelay: 6, endWindow: 30, ringEvery: 3.2, voice: .12 };
 
 /* ── the engine ── */
 let AC = null, MST = null, MUF = null, NZ = null;
@@ -3980,7 +3980,7 @@ const sOn = () => AC && AC.state === 'running' && OPT.sound;
 const fxOn = () => sOn() && OPT.sfx !== false;
 function mast() { if (!MST) { const lp = AC.createBiquadFilter(), g = AC.createGain(); lp.type = 'lowpass'; lp.frequency.value = SND.masterLP; lp.Q.value = .3; g.gain.value = vol(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 8; lim.attack.value = .005; lim.release.value = .2;   // louder music, so a limiter keeps the peaks clean
   lp.connect(g).connect(lim).connect(AC.destination); MST = { lp, g }; } return MST.lp; }
-const vol = () => (OPT.sound ? 1 : 0) * (OPT.vol ?? .8);   // the taskbar's slider
+const vol = () => (OPT.sound ? 1 : 0) * (OPT.vol ?? .8) * SND.boost;   // the taskbar's slider; boost: playtest 10, too quiet at full volume (the limiter after it keeps peaks clean)
 const mvol = () => OPT.mvol ?? 1;   // the player's own slider: its songs only (Anu)
 function sndGate() { if (MST && AC) MST.g.gain.setTargetAtTime(vol(), AC.currentTime, .05); }
 const muf = () => { if (!MUF) { MUF = AC.createBiquadFilter(); MUF.type = 'lowpass'; MUF.frequency.value = 1500; MUF.Q.value = .4; const g = AC.createGain(); g.gain.value = .9; MUF.connect(g).connect(mast()); } return MUF; };
