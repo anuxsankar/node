@@ -1046,6 +1046,10 @@ body { font-size:var(--fs12); }
 .mk-adi svg { width:14px; height:14px; fill:none; stroke:#a87a12; stroke-width:1.6; display:block; }
 .mk-ib { padding:3px 6px; line-height:0; }
 .mk-ib svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; }
+/* playtest 10 (Anu): the answer buttons sit beside the buyer's message, not under it */
+.mk-chat .mk-o { grid-template-columns:28px minmax(0,1fr) auto; }
+.mk-chat .mk-o .mk-acts { grid-column:3; grid-row:1; align-self:center; flex-wrap:nowrap; margin-top:0; }
+.mk-chat .mk-o .mk-acts small { min-width:30px; text-align:right; }
 
 /* The desk around the monitor (R72, module 12). The scene is drawn by desk3d.js; the live desktop (#stage) sits over the CRT. */
 #desk { position:fixed; left:0; top:0; width:100vw; height:100vh; transform-origin:0 0; z-index:0; }
