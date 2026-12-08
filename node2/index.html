@@ -371,7 +371,7 @@ body[data-open="title"] .dk-hint, body[data-open="room"] .dk-hint { display:none
 #optitle.out .ol-cur { animation:ot-solid 1.3s step-end; }
 @keyframes ot-del { to { opacity:0; font-size:0; } }
 @media (prefers-reduced-motion: reduce) { #optitle.out .ol-node span { animation:none; font-size:0; } }
-#optitle:not(.big) .ol-press { display:inline-block; margin:0; padding:9px 18px; border-radius:20px; background:rgba(8,10,14,.72); color:#efe9dd; font-size:16px; animation:ot-fade .5s ease .2s both; }   /* playtest 10: "Click the monitor" was missed: at once, larger, on a pill (the title's 4.6 s wait was for the title only) */
+#optitle:not(.big) .ol-press { margin:0; color:#e6e2dacc; font-size:12px; animation:ot-fade .5s ease .2s both; }   /* playtest 10: the room's prompt reads like the desk's other hints (.dk-hint), and shows at once (the title's 4.6 s wait was for the title only) */
 
 /* Charon's portal at work (modules 7–10; spec docs/node-2-spec-step3.md). Light, square, dense, mechanical: 2px corners,
    thin rules instead of shadows, nothing moves. IBM Plex Sans for words and figures (.num, .code tabular). */
