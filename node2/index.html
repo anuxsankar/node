@@ -362,6 +362,7 @@ body[data-open="title"] .dk-hint, body[data-open="room"] .dk-hint { display:none
 .wa-pl button { display:flex; justify-content:space-between; width:100%; padding:1px 3px; border:0; background:none; color:#5bd86a; font:11px "Lucida Console", Consolas, monospace; text-align:left; cursor:pointer; }
 .wa-pl button:hover { color:#c8ffcf; } .wa-pl button.on { background:#0b2a8a; color:#fff; }
 @media (prefers-reduced-motion: reduce) { .wa-title span { animation:none; padding-left:0; } }
+#optitle .ol-node::before { content:'\200b'; }   /* playtest 10: an invisible letter holds the baseline before N lands, so the cursor doesn't drop when it does */
 
 /* Charon's portal at work (modules 7–10; spec docs/node-2-spec-step3.md). Light, square, dense, mechanical: 2px corners,
    thin rules instead of shadows, nothing moves. IBM Plex Sans for words and figures (.num, .code tabular). */
